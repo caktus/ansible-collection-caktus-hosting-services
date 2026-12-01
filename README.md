@@ -113,6 +113,15 @@ smartd_scan_schedule: "(S/../.././03|L/../../6/04)"
 
 Add docs here.
 
+## `hosting_services.aws_identity_center`
+
+Manages IAM Identity Center authorization with CloudFormation.
+
+The role runs its Python modules on the Ansible control node. Install
+`troposphere>=4.11.1` in that Python environment before using the role. Ansible
+Galaxy installs collection dependencies declared in `galaxy.yml`, but it does
+not install Python packages from the collection.
+
 ## `hosting_services.users`
 
 Enables passwordless sudo for all managed users and includes the `weareinteractive.users` role to do the heavy lifting.

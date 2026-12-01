@@ -85,7 +85,7 @@ def render_template(template_input: TemplateInput) -> str:
         template_input: Access records and AWS discovery values.
 
     Returns:
-        A CloudFormation JSON template.
+        A CloudFormation YAML template.
     """
     template = Template(Description="IAM Identity Center authorization")
     template.set_version("2010-09-09")

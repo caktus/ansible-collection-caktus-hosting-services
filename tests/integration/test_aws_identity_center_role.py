@@ -7,6 +7,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 PLAYBOOK = ROOT / "tests/integration/aws_identity_center.yml"
 TASKS = ROOT / "roles/aws_identity_center/tasks/main.yml"
+DEFAULTS = ROOT / "roles/aws_identity_center/defaults/main.yml"
 
 
 def test_role_syntax_and_collection_resolution(tmp_path):
@@ -83,6 +84,12 @@ def test_role_can_write_generated_template():
     }
 
 
+def test_role_defines_aws_region():
+    defaults = yaml.safe_load(DEFAULTS.read_text())
+
+    assert defaults["aws_region"]
+
+
 def test_role_allows_access_name_to_default_to_logical_id():
     tasks = yaml.safe_load(TASKS.read_text())
     validation_task = next(
@@ -95,3 +102,25 @@ def test_role_allows_access_name_to_default_to_logical_id():
 
     assert "item.name is defined" not in assertions
     assert "item.name | default(item.logical_id)" in rendered_assertions
+
+
+def test_role_validates_access_records_before_discovery():
+    tasks = yaml.safe_load(TASKS.read_text())
+    common_task = next(
+        task
+        for task in tasks
+        if task.get("name") == "Validate IAM Identity Center access states and IDs"
+    )
+    present_task = next(
+        task
+        for task in tasks
+        if task.get("name") == "Validate present IAM Identity Center access records"
+    )
+
+    common_assertions = "\n".join(common_task["ansible.builtin.assert"]["that"])
+    present_assertions = "\n".join(present_task["ansible.builtin.assert"]["that"])
+
+    assert "item.logical_id is defined" in common_assertions
+    assert "item.description is defined" in present_assertions
+    assert "(item.managed_policies is defined) !=" in present_assertions
+    assert "(item.role_arn is defined)" in present_assertions

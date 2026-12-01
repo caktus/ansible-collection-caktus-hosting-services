@@ -6,13 +6,16 @@
       - aws_sso_access | length > 0
     fail_msg: aws_sso_access must contain at least one record
 
-- name: Validate IAM Identity Center access states
+- name: Validate IAM Identity Center access states and IDs
   ansible.builtin.assert:
     that:
       - item.state is defined
       - item.state in ['present', 'absent']
+      - item.logical_id is defined
+      - item.logical_id | length > 0
+      - item.logical_id is match('^[A-Za-z][A-Za-z0-9]*$')
     fail_msg: >-
-      Invalid or missing state for
+      Invalid state or logical ID for
       {{ item.logical_id | default(item.name | default('unnamed access')) }}:
       {{ item.state | default('undefined') }}
   loop: "{{ aws_sso_access }}"
@@ -22,9 +25,6 @@
 - name: Validate present IAM Identity Center access records
   ansible.builtin.assert:
     that:
-      - item.logical_id is defined
-      - item.logical_id | length > 0
-      - item.logical_id is match('^[A-Za-z][A-Za-z0-9]*$')
       - >-
         aws_sso_access |
         selectattr('state', 'equalto', 'present') |
@@ -52,14 +52,19 @@
         length == 1
       - item.users is defined
       - item.users | length > 0
-      - item.managed_policies is defined or item.role_arn is defined
+      - item.description is defined
+      - item.description | length > 0
+      - >-
+        (item.managed_policies is defined) !=
+        (item.role_arn is defined)
     fail_msg: >-
       Invalid IAM Identity Center access record
       {{ item.logical_id | default('undefined') }}
       / {{ item.name | default(item.logical_id | default('undefined')) }}.
       The logical ID and name must be unique, the logical ID must be
       alphanumeric and start with a letter, the name must contain at most 32
-      permitted characters, and the record must have users and authorization.
+      permitted characters, and the record must have users, a description,
+      and exactly one authorization form.
   loop: "{{ aws_sso_access | selectattr('state', 'equalto', 'present') }}"
   loop_control:
     label: "{{ item.logical_id | default(item.name | default('unnamed access')) }}"

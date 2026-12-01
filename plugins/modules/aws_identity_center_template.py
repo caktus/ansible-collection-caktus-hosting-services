@@ -42,7 +42,7 @@ EXAMPLES = r"""
 
 RETURN = r"""
 template_body:
-  description: Generated CloudFormation JSON template.
+  description: Generated CloudFormation YAML template.
   returned: always
   type: str
 resource_count:
