@@ -80,3 +80,58 @@ def test_builds_anchor_for_minimal_absent_record():
     assert load_template(result["template_body"])["Resources"] == {
         "EmptyStackAnchor": {"Type": "AWS::CloudFormation::WaitConditionHandle"}
     }
+
+
+def test_defaults_access_name_from_logical_id():
+    result = build(
+        access=[
+            {
+                "logical_id": "ProjectAlphaProdAdmin",
+                "state": "present",
+                "description": "Access ProjectAlpha production",
+                "role_arn": "arn:aws:iam::777788889999:role/ProjectAccountAccessRole",
+                "session_duration": "PT1H",
+                "users": [],
+            }
+        ],
+        instance_arn="arn:aws:sso:::instance/ssoins-example",
+        identity_store_id="d-1234567890",
+        management_account_id="111122223333",
+        user_ids={},
+    )
+    resources = load_template(result["template_body"])["Resources"]
+
+    assert resources["ProjectAlphaProdAdminGroup"]["Properties"]["DisplayName"] == (
+        "ProjectAlphaProdAdmin"
+    )
+    assert resources["ProjectAlphaProdAdminPermissionSet"]["Properties"]["Name"] == (
+        "ProjectAlphaProdAdmin"
+    )
+
+
+def test_preserves_explicit_access_name():
+    result = build(
+        access=[
+            {
+                "logical_id": "ProjectAlphaAdmin",
+                "name": "Project Alpha Administrator",
+                "state": "present",
+                "description": "Access ProjectAlpha",
+                "role_arn": "arn:aws:iam::777788889999:role/ProjectAccountAccessRole",
+                "session_duration": "PT1H",
+                "users": [],
+            }
+        ],
+        instance_arn="arn:aws:sso:::instance/ssoins-example",
+        identity_store_id="d-1234567890",
+        management_account_id="111122223333",
+        user_ids={},
+    )
+    resources = load_template(result["template_body"])["Resources"]
+
+    assert resources["ProjectAlphaAdminGroup"]["Properties"]["DisplayName"] == (
+        "Project Alpha Administrator"
+    )
+    assert resources["ProjectAlphaAdminPermissionSet"]["Properties"]["Name"] == (
+        "Project Alpha Administrator"
+    )

@@ -81,3 +81,17 @@ def test_role_can_write_generated_template():
         "state": "directory",
         "mode": "0755",
     }
+
+
+def test_role_allows_access_name_to_default_to_logical_id():
+    tasks = yaml.safe_load(TASKS.read_text())
+    validation_task = next(
+        task
+        for task in tasks
+        if task.get("name") == "Validate present IAM Identity Center access records"
+    )
+    assertions = validation_task["ansible.builtin.assert"]["that"]
+    rendered_assertions = "\n".join(assertions)
+
+    assert "item.name is defined" not in assertions
+    assert "item.name | default(item.logical_id)" in rendered_assertions

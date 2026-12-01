@@ -72,7 +72,7 @@ def _present_access(value: Mapping) -> PresentAccessRecord:
     """Convert a present access mapping."""
     return PresentAccessRecord(
         logical_id=value["logical_id"],
-        name=value["name"],
+        name=value.get("name", value["logical_id"]),
         state="present",
         description=value["description"],
         session_duration=value["session_duration"],
