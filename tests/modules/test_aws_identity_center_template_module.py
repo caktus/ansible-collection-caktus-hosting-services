@@ -135,3 +135,52 @@ def test_preserves_explicit_access_name():
     assert resources["ProjectAlphaAdminPermissionSet"]["Properties"]["Name"] == (
         "Project Alpha Administrator"
     )
+
+
+def test_defaults_session_duration_to_four_hours():
+    result = build(
+        access=[
+            {
+                "logical_id": "ProjectAlphaAdmin",
+                "state": "present",
+                "description": "Access ProjectAlpha",
+                "role_arn": "arn:aws:iam::777788889999:role/ProjectAccountAccessRole",
+                "users": [],
+            }
+        ],
+        instance_arn="arn:aws:sso:::instance/ssoins-example",
+        identity_store_id="d-1234567890",
+        management_account_id="111122223333",
+        user_ids={},
+    )
+    resources = load_template(result["template_body"])["Resources"]
+
+    assert (
+        resources["ProjectAlphaAdminPermissionSet"]["Properties"]["SessionDuration"]
+        == "PT4H"
+    )
+
+
+def test_preserves_explicit_session_duration():
+    result = build(
+        access=[
+            {
+                "logical_id": "ProjectAlphaAdmin",
+                "state": "present",
+                "description": "Access ProjectAlpha",
+                "role_arn": "arn:aws:iam::777788889999:role/ProjectAccountAccessRole",
+                "session_duration": "PT1H",
+                "users": [],
+            }
+        ],
+        instance_arn="arn:aws:sso:::instance/ssoins-example",
+        identity_store_id="d-1234567890",
+        management_account_id="111122223333",
+        user_ids={},
+    )
+    resources = load_template(result["template_body"])["Resources"]
+
+    assert (
+        resources["ProjectAlphaAdminPermissionSet"]["Properties"]["SessionDuration"]
+        == "PT1H"
+    )

@@ -75,7 +75,7 @@ def _present_access(value: Mapping) -> PresentAccessRecord:
         name=value.get("name", value["logical_id"]),
         state="present",
         description=value["description"],
-        session_duration=value["session_duration"],
+        session_duration=value.get("session_duration", "PT4H"),
         users=tuple(value["users"]),
         managed_policies=(
             tuple(value["managed_policies"]) if "managed_policies" in value else None
