@@ -1,13 +1,16 @@
 import json
 from dataclasses import asdict
-from hashlib import sha1
 from pathlib import Path
 
 import yaml
+from ansible_collections.caktus.hosting_services.plugins.module_utils import (
+    aws_identity_center_template,
+)
 from ansible_collections.caktus.hosting_services.plugins.module_utils.aws_identity_center_template import (
     AbsentAccessRecord,
     PresentAccessRecord,
     TemplateInput,
+    _user_logical_id,
     load_template,
     render_template,
 )
@@ -166,10 +169,57 @@ def test_renders_assignments_with_stable_references():
             "GroupId",
         ]
     }
-    assert (
-        "ControlPlaneAdminUser"
-        "73ca4a1db058ed915e07b5716e0c9463c359fd88Membership" in resources
+    assert "ControlPlaneAdminUserone73ca4a1dMembership" in resources
+
+
+def test_builds_readable_user_logical_id():
+    assert _user_logical_id("alex") == "Alex60c6d277"
+    assert _user_logical_id("alex.dev@example.com") == "AlexDevfd1b208f"
+
+
+def test_rejects_empty_readable_user_logical_id():
+    try:
+        _user_logical_id("@example.com")
+    except ValueError as error:
+        assert str(error) == "username has no alphanumeric local part"
+    else:
+        raise AssertionError("Expected ValueError")
+
+
+def test_rejects_membership_logical_id_collisions(monkeypatch):
+    data = template_input()
+    record = data.access[0]
+    colliding_record = PresentAccessRecord(
+        logical_id=record.logical_id,
+        name=record.name,
+        state=record.state,
+        description=record.description,
+        session_duration=record.session_duration,
+        users=("userone", "usertwo"),
+        managed_policies=record.managed_policies,
+        target_account_id=record.target_account_id,
     )
+    data = TemplateInput(
+        instance_arn=data.instance_arn,
+        identity_store_id=data.identity_store_id,
+        management_account_id=data.management_account_id,
+        user_ids=data.user_ids,
+        access=(colliding_record,),
+    )
+    monkeypatch.setattr(
+        aws_identity_center_template,
+        "_user_logical_id",
+        lambda username: "Duplicate12345678",
+    )
+
+    try:
+        render_template(data)
+    except ValueError as error:
+        assert str(error) == (
+            "duplicate membership logical ID for ControlPlaneAdmin: Duplicate12345678"
+        )
+    else:
+        raise AssertionError("Expected ValueError")
 
 
 def test_renders_memberships_for_all_users():
@@ -235,8 +285,7 @@ def test_matches_legacy_template_resources():
         aws_sso_management_account_id=data.management_account_id,
         aws_sso_user_ids=data.user_ids,
         aws_sso_user_logical_ids={
-            username: f"User{sha1(username.encode()).hexdigest()}"
-            for username in data.user_ids
+            username: _user_logical_id(username) for username in data.user_ids
         },
     )
 

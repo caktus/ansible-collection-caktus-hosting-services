@@ -1,6 +1,7 @@
 """Build CloudFormation resources for IAM Identity Center authorization."""
 
 import hashlib
+import re
 from dataclasses import dataclass
 from typing import Literal
 
@@ -54,8 +55,13 @@ CloudFormationLoader.add_constructor(
 
 def _user_logical_id(username: str) -> str:
     """Build a stable CloudFormation membership identifier."""
-    digest = hashlib.sha1(username.encode()).hexdigest()
-    return f"User{digest}"
+    local_part = username.partition("@")[0]
+    parts = re.findall(r"[A-Za-z0-9]+", local_part)
+    if not parts:
+        raise ValueError("username has no alphanumeric local part")
+    label = "".join(part[:1].upper() + part[1:] for part in parts)
+    digest = hashlib.sha1(username.encode()).hexdigest()[:8]
+    return f"{label}{digest}"
 
 
 def _assume_role_policy(role_arn: str) -> dict:
@@ -100,10 +106,22 @@ def render_template(template_input: TemplateInput) -> str:
             )
         )
 
-        for username in item.users:
+        user_logical_ids = [_user_logical_id(username) for username in item.users]
+        duplicate_ids = {
+            logical_id
+            for logical_id in user_logical_ids
+            if user_logical_ids.count(logical_id) > 1
+        }
+        if duplicate_ids:
+            raise ValueError(
+                f"duplicate membership logical ID for {item.logical_id}: "
+                f"{min(duplicate_ids)}"
+            )
+
+        for username, user_logical_id in zip(item.users, user_logical_ids, strict=True):
             template.add_resource(
                 GroupMembership(
-                    f"{logical_id}{_user_logical_id(username)}Membership",
+                    f"{logical_id}{user_logical_id}Membership",
                     IdentityStoreId=template_input.identity_store_id,
                     GroupId=GetAtt(group, "GroupId"),
                     MemberId=MemberId(UserId=template_input.user_ids[username]),
