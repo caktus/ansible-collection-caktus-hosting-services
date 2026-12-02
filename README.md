@@ -113,6 +113,32 @@ smartd_scan_schedule: "(S/../.././03|L/../../6/04)"
 
 Add docs here.
 
+## `hosting_services.aws_identity_center`
+
+Defines account access in Ansible. The role renders the IAM Identity Center
+CloudFormation template and can deploy it with a reviewed change set.
+
+```yaml
+# playbook.yaml
+- hosts: aws
+  connection: local
+  gather_facts: false
+  roles:
+    - caktus.hosting_services.aws_identity_center
+```
+
+```yaml
+# vars file
+aws_sso_access:
+  - logical_id: ExampleProjectAdmin
+    state: present
+    description: Administer the Example project account
+    role_arn: arn:aws:iam::123456789012:role/ExampleProjectAdmin
+    users:
+      - alice
+      - bob
+```
+
 ## `hosting_services.users`
 
 Enables passwordless sudo for all managed users and includes the `weareinteractive.users` role to do the heavy lifting.
