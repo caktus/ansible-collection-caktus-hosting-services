@@ -115,12 +115,29 @@ Add docs here.
 
 ## `hosting_services.aws_identity_center`
 
-Manages IAM Identity Center authorization with CloudFormation.
+Defines account access in Ansible. The role renders the IAM Identity Center
+CloudFormation template and can deploy it with a reviewed change set.
 
-The role runs its Python modules on the Ansible control node. Install
-`troposphere>=4.11.1` in that Python environment before using the role. Ansible
-Galaxy installs collection dependencies declared in `galaxy.yml`, but it does
-not install Python packages from the collection.
+```yaml
+# playbook.yaml
+- hosts: aws
+  connection: local
+  gather_facts: false
+  roles:
+    - caktus.hosting_services.aws_identity_center
+```
+
+```yaml
+# vars file
+aws_sso_access:
+  - logical_id: ExampleProjectAdmin
+    state: present
+    description: Administer the Example project account
+    role_arn: arn:aws:iam::123456789012:role/ExampleProjectAdmin
+    users:
+      - alice
+      - bob
+```
 
 ## `hosting_services.users`
 
