@@ -70,6 +70,12 @@ from ansible_collections.caktus.hosting_services.plugins.module_utils.aws_identi
 
 def _present_access(value: Mapping) -> PresentAccessRecord:
     """Convert a present access mapping."""
+    if ("managed_policies" in value) == ("role_arn" in value):
+        raise ValueError(
+            f"{value['logical_id']}: specify exactly one of "
+            "managed_policies or role_arn"
+        )
+
     return PresentAccessRecord(
         logical_id=value["logical_id"],
         name=value.get("name", value["logical_id"]),
@@ -87,14 +93,15 @@ def _present_access(value: Mapping) -> PresentAccessRecord:
 
 def _access_record(value: Mapping) -> PresentAccessRecord | AbsentAccessRecord:
     """Convert an access mapping."""
-    if value["state"] == "present":
+    state = value["state"]
+    if state == "present":
         return _present_access(value)
-    if value["state"] == "absent":
+    if state == "absent":
         return AbsentAccessRecord(
             logical_id=value["logical_id"],
             state="absent",
         )
-    raise ValueError(f"invalid access state: {value['state']}")
+    raise ValueError(f"invalid access state: {state!r}")
 
 
 def build(

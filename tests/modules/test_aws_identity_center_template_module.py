@@ -1,3 +1,4 @@
+import pytest
 from ansible_collections.caktus.hosting_services.plugins.module_utils.aws_identity_center_template import (
     load_template,
 )
@@ -80,6 +81,49 @@ def test_builds_anchor_for_minimal_absent_record():
     assert load_template(result["template_body"])["Resources"] == {
         "EmptyStackAnchor": {"Type": "AWS::CloudFormation::WaitConditionHandle"}
     }
+
+
+@pytest.mark.parametrize(
+    "authorization",
+    [
+        {},
+        {
+            "managed_policies": [],
+            "role_arn": "arn:aws:iam::777788889999:role/ProjectAccountAccessRole",
+        },
+    ],
+)
+def test_rejects_ambiguous_authorization(authorization):
+    with pytest.raises(
+        ValueError,
+        match="specify exactly one of managed_policies or role_arn",
+    ):
+        build(
+            access=[
+                {
+                    "logical_id": "ProjectAlphaAdmin",
+                    "state": "present",
+                    "description": "Access ProjectAlpha",
+                    "users": [],
+                    **authorization,
+                }
+            ],
+            instance_arn="arn:aws:sso:::instance/ssoins-example",
+            identity_store_id="d-1234567890",
+            management_account_id="111122223333",
+            user_ids={},
+        )
+
+
+def test_rejects_unknown_access_state():
+    with pytest.raises(ValueError, match="invalid access state"):
+        build(
+            access=[{"logical_id": "ProjectAlphaAdmin", "state": "unknown"}],
+            instance_arn="arn:aws:sso:::instance/ssoins-example",
+            identity_store_id="d-1234567890",
+            management_account_id="111122223333",
+            user_ids={},
+        )
 
 
 def test_defaults_access_name_from_logical_id():
