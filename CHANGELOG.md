@@ -1,9 +1,14 @@
 # Changelog
 
+## v0.10.0 - 2026-12-17
+
+- Add modules to discover IAM Identity Center resources and render account access templates (#52)
+- Add the `aws_identity_center` role to deploy IAM Identity Center access (#52)
+- Add the `cloudformation_validate` module to validate CloudFormation templates (#52)
+
 ## v0.9.0 - 2026-11-23
 
-- Add IAM Identity Center authorization role
-- Add Troposphere CloudFormation template generation
+- Add modules to update EKS add-ons and managed node group AMIs (#51)
 
 ## v0.8.0 - 2026-08-12
 
